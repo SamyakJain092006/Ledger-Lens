@@ -1,0 +1,44 @@
+# --- Data: never commit (synthetic or Kaggle) ---
+data/*
+!data/raw/
+data/raw/*
+!data/raw/.gitkeep
+*.csv
+*.parquet
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Models / artifacts ---
+models/
+*.joblib
+*.pkl
+
+# --- Python ---
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+dist/
+
+# --- C++ / CMake ---
+build/
+cmake-build-*/
+compile_commands.json
+*.so
+*.o
+*.a
+
+# --- Editors / OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# --- Secrets ---
+.env
