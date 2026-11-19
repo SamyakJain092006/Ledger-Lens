@@ -5,7 +5,10 @@ description = "Payment reconciliation and fraud detection engine (C++ core + Pyt
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "numpy>=2.4.6",
+    "pandas>=3.1.2",
+]
 
 [project.scripts]
 ledgerlens = "ledgerlens.cli:main"
