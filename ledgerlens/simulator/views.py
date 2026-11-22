@@ -74,10 +74,21 @@ def settle_times(rng, auth_ts: np.ndarray, break_type: np.ndarray) -> pd.array:
     return pd.arrays.IntegerArray(settle.astype(np.int64), mask=unsettled)
 
 
+# OCR-style misreads: each digit maps to a distinct look-alike letter. Because the map is
+# one-to-one, a garbled id is never a real id and two different ids never garble to the
+# same string (no accidental collisions between unrelated transactions).
+OCR_MISREAD = str.maketrans("0123456789", "OIZEASGTBP")
+
+
 def _garble(ids: np.ndarray, rng) -> np.ndarray:
-    """Replace one digit with 'X' (ids are 'TX' + digits, so the result is never a real id)."""
-    pos = rng.integers(2, len(ids[0]), size=len(ids)) if len(ids) else []
-    return np.array([s[:p] + "X" + s[p + 1 :] for s, p in zip(ids, pos, strict=True)], dtype=object)
+    """Replace one digit of each id with its OCR look-alike letter."""
+    if not len(ids):
+        return ids
+    pos = rng.integers(2, len(ids[0]), size=len(ids))
+    return np.array(
+        [s[:p] + s[p].translate(OCR_MISREAD) + s[p + 1 :] for s, p in zip(ids, pos, strict=True)],
+        dtype=object,
+    )
 
 
 def _corrupt_ids(df: pd.DataFrame, clean_mask: np.ndarray, rate: float, rng) -> np.ndarray:

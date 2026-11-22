@@ -33,6 +33,12 @@ class BreakType(StrEnum):
     DUPLICATE = "DUPLICATE"  # same transaction recorded twice in one source
     LATE_SETTLEMENT = "LATE_SETTLEMENT"  # settled later than the SLA (T+2)
     REFUND_UNSETTLED = "REFUND_UNSETTLED"  # refund issued, money never returned
+    # Not injected by the simulator; a reconciler emits it for a merchant/bank row
+    # that has no matching network authorization (an "orphan").
+    MISSING_IN_NETWORK = "MISSING_IN_NETWORK"
+
+
+INJECTED_BREAKS = [b for b in BreakType if b != BreakType.MISSING_IN_NETWORK]
 
 
 class FraudType(StrEnum):
@@ -125,3 +131,27 @@ TRUTH_FILES = {
     "labels": "labels.csv",
     "refmap": "refmap.csv",
 }
+
+# ---- Reconciliation output ------------------------------------------------
+
+MATCH_COLUMNS = ["network_ref", "merchant_ref", "merchant_method", "bank_ref", "bank_method"]
+
+# amount_minor: the anchor (network) amount, or the row's own amount if there is no anchor.
+# observed_amount_minor: the amount in the source flagged by the break (differs only for
+#   AMOUNT_MISMATCH). settle_ts is -1 when there is no settlement record.
+BREAK_COLUMNS = [
+    "break_type",
+    "source",
+    "txn_id",
+    "network_ref",
+    "merchant_ref",
+    "bank_ref",
+    "pan_token",
+    "merchant_id",
+    "txn_type",
+    "amount_minor",
+    "observed_amount_minor",
+    "currency",
+    "auth_ts",
+    "settle_ts",
+]

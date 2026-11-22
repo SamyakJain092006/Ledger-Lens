@@ -40,7 +40,7 @@ Reconciliation finds and explains every disagreement ("break").
 
 | Field | Meaning |
 |---|---|
-| `txn_id` | Transaction ID shared by all parties (`TX0000000001`). Can be **blank or garbled** in a source file (an `X` replaces a digit), so matching cannot rely on it alone |
+| `txn_id` | Transaction ID shared by all parties (`TX0000000001`). Can be **blank or garbled** in a source file (one digit misread as a look-alike letter, e.g. `0`→`O`, `5`→`S`), so matching cannot rely on it alone |
 | `pan_token` | Token standing in for the card number (Primary Account Number) |
 | `merchant_id` | Merchant identifier |
 | `mcc` | **Merchant Category Code**, 4 digits for the business type (5411 grocery, 5812 restaurants, 7995 gambling, ...) |

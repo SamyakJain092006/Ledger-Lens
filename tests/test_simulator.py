@@ -5,6 +5,7 @@ import pytest
 from ledgerlens.cli import main
 from ledgerlens.schema import (
     BANK_COLUMNS,
+    INJECTED_BREAKS,
     MERCHANT_COLUMNS,
     NETWORK_COLUMNS,
     SETTLEMENT_SLA_DAYS,
@@ -79,7 +80,7 @@ def test_refunds_reference_a_prior_purchase_on_same_card_and_merchant(sim):
 # ---- injected breaks --------------------------------------------------------
 
 
-@pytest.mark.parametrize("bt", list(BreakType))
+@pytest.mark.parametrize("bt", INJECTED_BREAKS)
 def test_each_break_type_injected_at_configured_rate(lab, bt):
     assert (lab["break_type"] == bt).sum() == round(N * 0.015)
 
@@ -145,7 +146,14 @@ def test_corrupted_ids_only_on_clean_rows_and_never_valid(sim, lab):
     real = set(sim.truth["txn_id"])
     for view in (sim.merchant, sim.network, sim.bank):
         bad = view["txn_id"][~view["txn_id"].isin(real)]
-        assert ((bad == "") | bad.str.contains("X")).all()
+        assert ((bad == "") | bad.str[2:].str.contains("[A-Z]")).all()
+
+
+def test_garbled_ids_never_collide(sim):
+    real = set(sim.truth["txn_id"])
+    for view in (sim.merchant, sim.network, sim.bank):
+        bad = view["txn_id"][(view["txn_id"] != "") & ~view["txn_id"].isin(real)]
+        assert bad.is_unique
 
 
 def test_merchant_clock_skew_is_small(sim):
