@@ -38,6 +38,48 @@ def _cmd_generate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_reconcile(args: argparse.Namespace) -> int:
+    import json
+    from pathlib import Path
+
+    from ledgerlens.recon import ReconConfig, load_sources, reconcile
+    from ledgerlens.recon.report import build_report, report_markdown
+
+    data = Path(args.data)
+    t0 = time.perf_counter()
+    sources = load_sources(data)
+    t1 = time.perf_counter()
+    cfg = ReconConfig(time_window_s=args.time_window, amount_tol_bps=args.amount_tol_bps)
+    result = reconcile(sources, cfg, engine=args.engine)
+    t2 = time.perf_counter()
+
+    evaluation = None
+    truth = data / "truth"
+    if (truth / "labels.csv").exists() and not args.no_eval:
+        from ledgerlens.recon.evaluate import evaluate
+        from ledgerlens.simulator import load_outputs
+
+        gt = load_outputs(data)
+        evaluation = evaluate(result, gt.labels, gt.refmap)
+
+    report = build_report(sources, result, date=args.date)
+    report["engine"] = args.engine
+    report["timing_s"] = {"load": round(t1 - t0, 3), "reconcile": round(t2 - t1, 3)}
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    result.matches.to_csv(out / "matches.csv", index=False)
+    result.breaks.to_csv(out / "breaks.csv", index=False)
+    (out / "report.json").write_text(json.dumps(report, indent=2))
+    md = report_markdown(report, evaluation)
+    (out / "report.md").write_text(md)
+
+    print(f"Reconciled {len(sources):,} network records with the {args.engine} engine "
+          f"in {t2 - t1:.2f}s (load {t1 - t0:.2f}s)")  # fmt: skip
+    print(md)
+    print(f"Wrote {out}/matches.csv, breaks.csv, report.json, report.md")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ledgerlens", description="Payment reconciliation & fraud detection"
@@ -56,6 +98,16 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--break-rate", type=float, default=0.015, help="rate per break type")
     g.add_argument("--id-corrupt-rate", type=float, default=0.03)
     g.set_defaults(func=_cmd_generate)
+
+    r = sub.add_parser("reconcile", help="3-way reconcile merchant / network / bank files")
+    r.add_argument("--data", default="data/generated", help="folder with the 3 source CSVs")
+    r.add_argument("--out", default="reports/latest", help="output folder")
+    r.add_argument("--engine", choices=["python", "cpp"], default="python")
+    r.add_argument("--date", default=None, help="restrict report to one day (YYYY-MM-DD)")
+    r.add_argument("--time-window", type=int, default=120, help="fuzzy time window, seconds")
+    r.add_argument("--amount-tol-bps", type=int, default=2000, help="fuzzy amount tolerance")
+    r.add_argument("--no-eval", action="store_true", help="skip ground-truth evaluation")
+    r.set_defaults(func=_cmd_reconcile)
     return parser
 
 
