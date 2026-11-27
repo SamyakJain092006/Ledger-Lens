@@ -43,7 +43,12 @@ def break_types(result):
     return sorted(zip(result.breaks["break_type"], result.breaks["source"], strict=True))
 
 
-@pytest.fixture(params=["python"])
+from ledgerlens.recon import engine_cpp  # noqa: E402
+
+ENGINES = ["python"] + (["cpp"] if engine_cpp.available() else [])
+
+
+@pytest.fixture(params=ENGINES)
 def engine(request):
     return request.param
 
