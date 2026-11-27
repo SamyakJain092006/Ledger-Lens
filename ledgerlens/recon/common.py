@@ -32,6 +32,9 @@ STR_COLS = {
 }
 
 
+INT_RESULT_COLUMNS = {"amount_minor", "observed_amount_minor", "auth_ts", "settle_ts"}
+
+
 @dataclass(frozen=True)
 class ReconConfig:
     """Matching tolerances. Integer-only so Python and C++ give identical results."""
@@ -75,6 +78,7 @@ class Sources:
 class ReconResult:
     matches: pd.DataFrame  # MATCH_COLUMNS, one row per network record kept after dedupe
     breaks: pd.DataFrame  # BREAK_COLUMNS, sorted canonically
+    core_ms: float | None = None  # time spent inside the C++ engine, if used
 
     def canonical(self) -> ReconResult:
         """Deterministic ordering + dtypes, so two engines' outputs can be compared."""
@@ -84,11 +88,8 @@ class ReconResult:
         )
         for df in (m, b):
             for c in df.columns:
-                if df[c].dtype == object or str(df[c].dtype).startswith("str"):
-                    df[c] = df[c].astype(object)
-                else:
-                    df[c] = df[c].astype("int64")
-        return ReconResult(m.reset_index(drop=True), b.reset_index(drop=True))
+                df[c] = df[c].astype("int64" if c in INT_RESULT_COLUMNS else object)
+        return ReconResult(m.reset_index(drop=True), b.reset_index(drop=True), self.core_ms)
 
 
 def read_source_csv(path_or_buf) -> pd.DataFrame:
