@@ -1,0 +1,121 @@
+{
+  "machine": {
+    "os": "Linux 7.3.6-3-cachyos",
+    "python": "3.12.15",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "logical_cpus": 12,
+    "ram_gib": 15.3,
+    "compiler": "c++ (GCC) 16.2.1 20261122",
+    "cmake_build_type": "Release"
+  },
+  "results": [
+    {
+      "n": 10000,
+      "mode": "python",
+      "repeats": 5,
+      "reconcile_s_median": 0.13290171200060286,
+      "reconcile_s_min": 0.13142210899968632,
+      "reconcile_s_max": 0.133581990005041,
+      "load_s_median": 0.03716930600057822,
+      "core_ms_median": null,
+      "peak_rss_mib_median": 81.0078125,
+      "throughput_tps": 75243.5754925011
+    },
+    {
+      "n": 10000,
+      "mode": "cpp-binding",
+      "repeats": 5,
+      "reconcile_s_median": 0.03216163299657637,
+      "reconcile_s_min": 0.03207783399557229,
+      "reconcile_s_max": 0.0353031100021326,
+      "load_s_median": 0.0349954070043168,
+      "core_ms_median": 5.92269,
+      "peak_rss_mib_median": 84.5078125,
+      "throughput_tps": 310929.485485532
+    },
+    {
+      "n": 10000,
+      "mode": "cpp-native",
+      "repeats": 5,
+      "reconcile_s_median": 0.0050999999999999995,
+      "reconcile_s_min": 0.0048,
+      "reconcile_s_max": 0.0062,
+      "load_s_median": 0.0249,
+      "core_ms_median": 5.1,
+      "peak_rss_mib_median": 16.52734375,
+      "throughput_tps": 1960784.3137254904
+    },
+    {
+      "n": 100000,
+      "mode": "python",
+      "repeats": 5,
+      "reconcile_s_median": 0.6443312000046717,
+      "reconcile_s_min": 0.6369113719993038,
+      "reconcile_s_max": 0.6680440830023144,
+      "load_s_median": 0.4090616809990024,
+      "core_ms_median": null,
+      "peak_rss_mib_median": 198.30859375,
+      "throughput_tps": 155199.6861230295
+    },
+    {
+      "n": 100000,
+      "mode": "cpp-binding",
+      "repeats": 5,
+      "reconcile_s_median": 0.26555684999766527,
+      "reconcile_s_min": 0.2615389389975462,
+      "reconcile_s_max": 0.27490948399645276,
+      "load_s_median": 0.41668863000086276,
+      "core_ms_median": 75.700064,
+      "peak_rss_mib_median": 254.09375,
+      "throughput_tps": 376567.20209205366
+    },
+    {
+      "n": 100000,
+      "mode": "cpp-native",
+      "repeats": 5,
+      "reconcile_s_median": 0.0613,
+      "reconcile_s_min": 0.061,
+      "reconcile_s_max": 0.0621,
+      "load_s_median": 0.2013,
+      "core_ms_median": 61.3,
+      "peak_rss_mib_median": 101.125,
+      "throughput_tps": 1631321.370309951
+    },
+    {
+      "n": 1000000,
+      "mode": "python",
+      "repeats": 5,
+      "reconcile_s_median": 8.028666031001194,
+      "reconcile_s_min": 5.409944318998896,
+      "reconcile_s_max": 8.380415764004283,
+      "load_s_median": 3.8123856089951005,
+      "core_ms_median": null,
+      "peak_rss_mib_median": 1308.58203125,
+      "throughput_tps": 124553.69249868992
+    },
+    {
+      "n": 1000000,
+      "mode": "cpp-binding",
+      "repeats": 5,
+      "reconcile_s_median": 2.173906790005276,
+      "reconcile_s_min": 2.1583023209968815,
+      "reconcile_s_max": 2.2615046229984728,
+      "load_s_median": 2.7014769710003748,
+      "core_ms_median": 1045.496868,
+      "peak_rss_mib_median": 1831.00390625,
+      "throughput_tps": 460001.32323869003
+    },
+    {
+      "n": 1000000,
+      "mode": "cpp-native",
+      "repeats": 5,
+      "reconcile_s_median": 1.0109,
+      "reconcile_s_min": 1.008,
+      "reconcile_s_max": 1.0139,
+      "load_s_median": 1.1216,
+      "core_ms_median": 1010.9,
+      "peak_rss_mib_median": 839.0234375,
+      "throughput_tps": 989217.5289346128
+    }
+  ]
+}
