@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "ledgerlens/fraud.hpp"
 #include "ledgerlens/money.hpp"
 #include "ledgerlens/recon.hpp"
 
@@ -101,6 +102,130 @@ py::dict reconcile_py(py::dict merchant, py::dict network, py::dict bank,
     return out;
 }
 
+fraud::RuleConfig rule_config(const py::kwargs& kw) {
+    fraud::RuleConfig c;
+    for (auto item : kw) {
+        const auto key = item.first.cast<std::string>();
+        const auto& v = item.second;
+        if (key == "velocity_window_s")
+            c.velocity_window_s = v.cast<std::int64_t>();
+        else if (key == "velocity_count")
+            c.velocity_count = v.cast<int>();
+        else if (key == "max_speed_kmh")
+            c.max_speed_kmh = v.cast<double>();
+        else if (key == "min_distance_km")
+            c.min_distance_km = v.cast<double>();
+        else if (key == "amount_history")
+            c.amount_history = v.cast<int>();
+        else if (key == "amount_min_history")
+            c.amount_min_history = v.cast<int>();
+        else if (key == "amount_z_threshold")
+            c.amount_z_threshold = v.cast<double>();
+        else if (key == "mcc_min_history")
+            c.mcc_min_history = v.cast<int>();
+        else if (key == "odd_hour_start")
+            c.odd_hour_start = v.cast<int>();
+        else if (key == "odd_hour_end")
+            c.odd_hour_end = v.cast<int>();
+        else if (key == "flag_threshold")
+            c.flag_threshold = v.cast<double>();
+        else if (key == "weights") {
+            const auto w = v.cast<std::vector<double>>();
+            if (w.size() != fraud::kNumRules) throw py::value_error("weights must have 5 values");
+            std::copy(w.begin(), w.end(), c.weights.begin());
+        } else {
+            throw py::value_error("unknown rule config key: " + key);
+        }
+    }
+    return c;
+}
+
+py::dict score_to_dict(const fraud::Score& s) {
+    py::dict d;
+    d["flags"] = s.flags;
+    d["rule_score"] = s.rule_score;
+    d["flagged"] = s.flagged;
+    d["reasons"] = s.reasons;
+    const auto& f = s.features;
+    d["velocity_count"] = f.velocity_count;
+    d["seconds_since_last"] = f.seconds_since_last;
+    d["distance_km"] = f.distance_km;
+    d["speed_kmh"] = f.speed_kmh;
+    d["amount_z"] = f.amount_z;
+    d["amount_ratio"] = f.amount_ratio;
+    d["history_len"] = f.history_len;
+    d["new_mcc"] = f.new_mcc;
+    d["hour"] = f.hour;
+    return d;
+}
+
+// Score many transactions (in the given order) and return columns as numpy arrays.
+py::dict score_batch(fraud::FraudEngine& eng, py::dict cols) {
+    const auto pan = cols["pan_token"].cast<std::vector<std::string>>();
+    const auto cur = cols["currency"].cast<std::vector<std::string>>();
+    const auto mcc = to_vec(cols["mcc"].cast<I64Array>());
+    const auto amt = to_vec(cols["amount_minor"].cast<I64Array>());
+    const auto ts = to_vec(cols["auth_ts"].cast<I64Array>());
+    auto lat_a = cols["lat"].cast<py::array_t<double, py::array::c_style | py::array::forcecast>>();
+    auto lon_a = cols["lon"].cast<py::array_t<double, py::array::c_style | py::array::forcecast>>();
+    const std::size_t n = pan.size();
+    if (cur.size() != n || mcc.size() != n || amt.size() != n || ts.size() != n ||
+        static_cast<std::size_t>(lat_a.size()) != n ||
+        static_cast<std::size_t>(lon_a.size()) != n) {
+        throw py::value_error("score_batch: column lengths differ");
+    }
+    const double* lat = lat_a.data();
+    const double* lon = lon_a.data();
+
+    std::vector<std::uint32_t> flags(n);
+    std::vector<double> score(n), since(n), dist(n), speed(n), z(n), ratio(n);
+    std::vector<std::int32_t> vel(n), hist(n), hour(n);
+    std::vector<std::uint8_t> flagged(n), new_mcc(n);
+    std::vector<std::string> reasons(n);
+    {
+        py::gil_scoped_release release;
+        fraud::Txn t;
+        for (std::size_t i = 0; i < n; ++i) {
+            t.pan_token = pan[i];
+            t.currency = cur[i];
+            t.mcc = static_cast<std::int32_t>(mcc[i]);
+            t.amount_minor = amt[i];
+            t.auth_ts = ts[i];
+            t.lat = lat[i];
+            t.lon = lon[i];
+            auto s = eng.score(t);
+            flags[i] = s.flags;
+            score[i] = s.rule_score;
+            flagged[i] = s.flagged;
+            reasons[i] = std::move(s.reasons);
+            vel[i] = s.features.velocity_count;
+            since[i] = s.features.seconds_since_last;
+            dist[i] = s.features.distance_km;
+            speed[i] = s.features.speed_kmh;
+            z[i] = s.features.amount_z;
+            ratio[i] = s.features.amount_ratio;
+            hist[i] = s.features.history_len;
+            new_mcc[i] = s.features.new_mcc;
+            hour[i] = s.features.hour;
+        }
+    }
+    py::dict out;
+    out["flags"] = to_numpy(flags);
+    out["rule_score"] = to_numpy(score);
+    out["flagged"] = to_numpy(flagged);
+    out["reasons"] = reasons;
+    out["velocity_count"] = to_numpy(vel);
+    out["seconds_since_last"] = to_numpy(since);
+    out["distance_km"] = to_numpy(dist);
+    out["speed_kmh"] = to_numpy(speed);
+    out["amount_z"] = to_numpy(z);
+    out["amount_ratio"] = to_numpy(ratio);
+    out["history_len"] = to_numpy(hist);
+    out["new_mcc"] = to_numpy(new_mcc);
+    out["hour"] = to_numpy(hour);
+    return out;
+}
+
 }  // namespace
 
 PYBIND11_MODULE(_core, mod) {
@@ -113,6 +238,30 @@ PYBIND11_MODULE(_core, mod) {
             py::arg("time_window_s") = 120, py::arg("amount_tol_bps") = 2000,
             py::arg("amount_tol_abs") = 100, py::arg("sla_days") = 2,
             "Three-way reconciliation. Each source is a dict of columns.");
+
+    py::class_<fraud::FraudEngine>(mod, "FraudEngine")
+        .def(py::init([](const py::kwargs& kw) { return fraud::FraudEngine(rule_config(kw)); }),
+             "FraudEngine(**config): streaming rule engine with per-card state")
+        .def(
+            "score",
+            [](fraud::FraudEngine& e, const std::string& pan_token, std::int32_t mcc,
+               std::int64_t amount_minor, const std::string& currency, std::int64_t auth_ts,
+               double lat, double lon) {
+                return score_to_dict(
+                    e.score(fraud::Txn{pan_token, mcc, amount_minor, currency, auth_ts, lat, lon}));
+            },
+            py::arg("pan_token"), py::arg("mcc"), py::arg("amount_minor"), py::arg("currency"),
+            py::arg("auth_ts"), py::arg("lat"), py::arg("lon"),
+            "Score one transaction and update the card's state.")
+        .def("score_batch", &score_batch, py::arg("columns"),
+             "Score many transactions in order; returns numpy columns.")
+        .def("reset", &fraud::FraudEngine::reset)
+        .def_property_readonly("cards", &fraud::FraudEngine::cards);
+
+    mod.def("haversine_km", &fraud::haversine_km);
+    py::list rule_names;
+    for (int i = 0; i < fraud::kNumRules; ++i) rule_names.append(fraud::rule_name(i));
+    mod.attr("RULES") = rule_names;
 
     py::list break_names, source_names;
     for (int i = 0; i <= 6; ++i)
