@@ -1,0 +1,103 @@
+{
+  "machine": {
+    "os": "Linux 7.3.6-3-cachyos",
+    "python": "3.12.15",
+    "cpu": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "logical_cpus": 12,
+    "ram_gib": 15.3,
+    "compiler": "c++ (GCC) 16.2.1 20261122",
+    "cmake_build_type": "Release"
+  },
+  "native": {
+    "txns": 1000000.0,
+    "cards": 19962.0,
+    "flagged": 23433.0,
+    "total_s": 0.628,
+    "throughput_tps": 1591839.0,
+    "p50_us": 0.56,
+    "p90_us": 0.897,
+    "p99_us": 1.497,
+    "p999_us": 3.283,
+    "max_us": 514.132
+  },
+  "python_call": {
+    "txns": 100000,
+    "p50_us": 1.263,
+    "p99_us": 2.4040199999999894,
+    "p999_us": 4.212004000000015
+  },
+  "quality": [
+    {
+      "seed": 42,
+      "txns": 200000,
+      "fraud": 2000,
+      "flagged": 4641,
+      "precision": 0.3400129282482224,
+      "recall": 0.789,
+      "recall_by_type": {
+        "VELOCITY": 0.8385714285714285,
+        "IMPOSSIBLE_TRAVEL": 0.9975,
+        "AMOUNT_SPIKE": 0.54,
+        "ODD_HOURS_NEW_MCC": 0.805
+      },
+      "rules": {
+        "VELOCITY": {
+          "fires": 678,
+          "precision": 0.8569321533923304
+        },
+        "IMPOSSIBLE_TRAVEL": {
+          "fires": 441,
+          "precision": 0.9138321995464853
+        },
+        "AMOUNT_SPIKE": {
+          "fires": 5519,
+          "precision": 0.08570393187171589
+        },
+        "NEW_MCC": {
+          "fires": 28184,
+          "precision": 0.024588418961112687
+        },
+        "ODD_HOURS": {
+          "fires": 2831,
+          "precision": 0.16601907453196751
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "txns": 200000,
+      "fraud": 2000,
+      "flagged": 4643,
+      "precision": 0.33469739392634074,
+      "recall": 0.777,
+      "recall_by_type": {
+        "VELOCITY": 0.8371428571428572,
+        "IMPOSSIBLE_TRAVEL": 0.995,
+        "AMOUNT_SPIKE": 0.508,
+        "ODD_HOURS_NEW_MCC": 0.79
+      },
+      "rules": {
+        "VELOCITY": {
+          "fires": 669,
+          "precision": 0.8729446935724963
+        },
+        "IMPOSSIBLE_TRAVEL": {
+          "fires": 453,
+          "precision": 0.8830022075055187
+        },
+        "AMOUNT_SPIKE": {
+          "fires": 5533,
+          "precision": 0.08928248689680102
+        },
+        "NEW_MCC": {
+          "fires": 28067,
+          "precision": 0.023764563366230805
+        },
+        "ODD_HOURS": {
+          "fires": 2880,
+          "precision": 0.17673611111111112
+        }
+      }
+    }
+  ]
+}
