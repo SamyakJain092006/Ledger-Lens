@@ -57,10 +57,11 @@ MCCS: list[tuple[int, str, float, float, float, bool]] = [
     (5732, "Electronics stores", 150, 0.9, 3, False),
     (7011, "Hotels and lodging", 140, 0.6, 2, False),
     (4511, "Airlines", 300, 0.7, 1, False),
-    # Risky categories: rare for normal cardholders, favoured by fraudsters.
-    (5944, "Jewelry stores", 400, 0.8, 0.0, True),
-    (7995, "Gambling", 80, 0.9, 0.0, True),
-    (4829, "Money transfer / wire", 200, 0.8, 0.0, True),
+    # Risky categories: favoured by fraudsters, but legit cardholders use them too
+    # (a non-zero weight here keeps "risky MCC" from being a perfect fraud label).
+    (5944, "Jewelry stores", 400, 0.8, 0.4, True),
+    (7995, "Gambling", 80, 0.9, 0.3, True),
+    (4829, "Money transfer / wire", 200, 0.8, 0.3, True),
 ]
 
 # Relative likelihood of a purchase in each hour of the day (0-23).
