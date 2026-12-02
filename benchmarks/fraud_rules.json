@@ -11,34 +11,34 @@
   "native": {
     "txns": 1000000.0,
     "cards": 19962.0,
-    "flagged": 23433.0,
-    "total_s": 0.628,
-    "throughput_tps": 1591839.0,
-    "p50_us": 0.56,
-    "p90_us": 0.897,
-    "p99_us": 1.497,
-    "p999_us": 3.283,
-    "max_us": 514.132
+    "flagged": 25326.0,
+    "total_s": 0.726,
+    "throughput_tps": 1377414.0,
+    "p50_us": 0.648,
+    "p90_us": 1.033,
+    "p99_us": 1.855,
+    "p999_us": 4.105,
+    "max_us": 787.57
   },
   "python_call": {
     "txns": 100000,
-    "p50_us": 1.263,
-    "p99_us": 2.4040199999999894,
-    "p999_us": 4.212004000000015
+    "p50_us": 1.547,
+    "p99_us": 3.726,
+    "p999_us": 6.537010000000039
   },
   "quality": [
     {
       "seed": 42,
       "txns": 200000,
       "fraud": 2000,
-      "flagged": 4641,
-      "precision": 0.3400129282482224,
-      "recall": 0.789,
+      "flagged": 5062,
+      "precision": 0.30758593441327536,
+      "recall": 0.7785,
       "recall_by_type": {
-        "VELOCITY": 0.8385714285714285,
+        "VELOCITY": 0.8357142857142857,
         "IMPOSSIBLE_TRAVEL": 0.9975,
-        "AMOUNT_SPIKE": 0.54,
-        "ODD_HOURS_NEW_MCC": 0.805
+        "AMOUNT_SPIKE": 0.498,
+        "ODD_HOURS_NEW_MCC": 0.81
       },
       "rules": {
         "VELOCITY": {
@@ -46,16 +46,16 @@
           "precision": 0.8569321533923304
         },
         "IMPOSSIBLE_TRAVEL": {
-          "fires": 441,
-          "precision": 0.9138321995464853
+          "fires": 440,
+          "precision": 0.9136363636363637
         },
         "AMOUNT_SPIKE": {
-          "fires": 5519,
-          "precision": 0.08570393187171589
+          "fires": 5763,
+          "precision": 0.07912545549193128
         },
         "NEW_MCC": {
-          "fires": 28184,
-          "precision": 0.024588418961112687
+          "fires": 29700,
+          "precision": 0.023198653198653198
         },
         "ODD_HOURS": {
           "fires": 2831,
@@ -67,14 +67,14 @@
       "seed": 7,
       "txns": 200000,
       "fraud": 2000,
-      "flagged": 4643,
-      "precision": 0.33469739392634074,
-      "recall": 0.777,
+      "flagged": 5042,
+      "precision": 0.3076160253867513,
+      "recall": 0.7755,
       "recall_by_type": {
         "VELOCITY": 0.8371428571428572,
         "IMPOSSIBLE_TRAVEL": 0.995,
-        "AMOUNT_SPIKE": 0.508,
-        "ODD_HOURS_NEW_MCC": 0.79
+        "AMOUNT_SPIKE": 0.488,
+        "ODD_HOURS_NEW_MCC": 0.8075
       },
       "rules": {
         "VELOCITY": {
@@ -86,12 +86,12 @@
           "precision": 0.8830022075055187
         },
         "AMOUNT_SPIKE": {
-          "fires": 5533,
-          "precision": 0.08928248689680102
+          "fires": 5751,
+          "precision": 0.08676751869240132
         },
         "NEW_MCC": {
-          "fires": 28067,
-          "precision": 0.023764563366230805
+          "fires": 29570,
+          "precision": 0.02252282718971931
         },
         "ODD_HOURS": {
           "fires": 2880,

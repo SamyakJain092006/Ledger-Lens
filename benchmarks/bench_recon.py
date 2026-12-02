@@ -224,6 +224,9 @@ def to_markdown(data: dict) -> str:
         "## Notes",
         "",
         "* All modes produce identical breaks (enforced by `tests/test_cpp_parity.py`).",
+        "* Expect run-to-run variation between sessions on a laptop CPU (turbo and thermal "
+        "limits). Per-session min/max are in `results.json`. An earlier session on the same "
+        "machine measured 8.03 s (python) and 1.01 s (cpp-native) at 1M transactions.",
         "* In cpp-binding mode, the time beyond the engine itself is spent copying string "
         "columns across the Python/C++ boundary and building result DataFrames. At "
         f"{largest:,} rows the engine accounts for {share:.0f}% of the binding time.",
