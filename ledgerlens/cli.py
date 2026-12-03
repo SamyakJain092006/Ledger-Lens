@@ -80,6 +80,25 @@ def _cmd_reconcile(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_train(args: argparse.Namespace) -> int:
+    from ledgerlens.fraud.training import run
+
+    t0 = time.perf_counter()
+    reports = run(n=args.n, seed=args.seed, model_path=args.model, report_dir=args.report_dir,
+                  kaggle_path=args.kaggle)  # fmt: skip
+    for name, rep in reports.items():
+        if rep is None:
+            print(f"[{name}] skipped: {args.kaggle} not found (see data/raw/README.md)")
+            continue
+        print(f"[{name}] test metrics:")
+        for model, m in rep["test_metrics"].items():
+            print(f"  {model:<34} PR-AUC={m['pr_auc']:.4f} precision={m['precision']:.4f} "
+                  f"recall={m['recall']:.4f}")  # fmt: skip
+    print(f"Saved {args.model}; report in {args.report_dir}/ml_results.md "
+          f"({time.perf_counter() - t0:.1f}s)")  # fmt: skip
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ledgerlens", description="Payment reconciliation & fraud detection"
@@ -108,6 +127,15 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--amount-tol-bps", type=int, default=2000, help="fuzzy amount tolerance")
     r.add_argument("--no-eval", action="store_true", help="skip ground-truth evaluation")
     r.set_defaults(func=_cmd_reconcile)
+
+    t = sub.add_parser("train", help="train the ML fraud model and write a metrics report")
+    t.add_argument("--n", type=int, default=300_000, help="synthetic transactions to train on")
+    t.add_argument("--seed", type=int, default=42)
+    t.add_argument("--model", default="models/fraud_model.joblib")
+    t.add_argument("--report-dir", default="benchmarks")
+    t.add_argument("--kaggle", default="data/raw/creditcard.csv",
+                   help="Kaggle creditcard.csv (used if present)")  # fmt: skip
+    t.set_defaults(func=_cmd_train)
     return parser
 
 

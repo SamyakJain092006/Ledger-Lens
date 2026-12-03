@@ -3,6 +3,7 @@ data/*
 !data/raw/
 data/raw/*
 !data/raw/.gitkeep
+!data/raw/README.md
 *.csv
 *.parquet
 *.db
