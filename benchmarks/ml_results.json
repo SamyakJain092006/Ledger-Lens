@@ -1,0 +1,136 @@
+{
+  "synthetic": {
+    "rows": {
+      "train": 180000,
+      "validation": 45000,
+      "test": 75000
+    },
+    "fraud_rate": {
+      "train": 0.00955,
+      "validation": 0.009777777777777778,
+      "test": 0.011213333333333334
+    },
+    "gbm_class_weight": "balanced",
+    "gbm_val_pr_auc": {
+      "None": 0.9029594357450239,
+      "balanced": 0.9305572910890483
+    },
+    "gbm_iterations": 79,
+    "always_legit_accuracy": 0.9887866666666667,
+    "test_metrics": {
+      "rules only (flag >= 0.5)": {
+        "pr_auc": 0.6219869143187295,
+        "roc_auc": 0.949440126229404,
+        "threshold": 0.5,
+        "precision": 0.46092184368737477,
+        "recall": 0.8204518430439952,
+        "f1": 0.5902480752780154,
+        "accuracy": 0.9872266666666667,
+        "flagged": 1497
+      },
+      "isolation forest (unsupervised)": {
+        "pr_auc": 0.6703178627237195,
+        "roc_auc": 0.9854618220044251,
+        "threshold": 0.6085319215552307,
+        "precision": 0.6859122401847575,
+        "recall": 0.7063020214030915,
+        "f1": 0.6959578207381371,
+        "accuracy": 0.99308,
+        "flagged": 866
+      },
+      "gradient boosting": {
+        "pr_auc": 0.941426573414563,
+        "roc_auc": 0.9990292654441955,
+        "threshold": 0.9789969730952506,
+        "precision": 0.9262865090403338,
+        "recall": 0.7919143876337693,
+        "f1": 0.8538461538461538,
+        "accuracy": 0.99696,
+        "flagged": 719
+      },
+      "combined (stacked)": {
+        "pr_auc": 0.9425828252820115,
+        "roc_auc": 0.9990374187005301,
+        "threshold": 0.6141590496107207,
+        "precision": 0.9312762973352033,
+        "recall": 0.7895362663495838,
+        "f1": 0.8545688545688546,
+        "accuracy": 0.9969866666666667,
+        "flagged": 713
+      }
+    },
+    "sklearn": "1.10.0",
+    "train_seconds": 6.18,
+    "dataset": "synthetic",
+    "n_features": 20,
+    "importance": [
+      [
+        "mcc_idx",
+        0.3902985446631025
+      ],
+      [
+        "rule_score",
+        0.3098010559419874
+      ],
+      [
+        "log_amount_usd",
+        0.0652311920816202
+      ],
+      [
+        "log_seconds_since_last",
+        0.0513841030009096
+      ],
+      [
+        "rule_impossible_travel",
+        0.04418787930487841
+      ],
+      [
+        "hour",
+        0.02311109154737534
+      ],
+      [
+        "rule_odd_hours",
+        0.02039713988818596
+      ],
+      [
+        "velocity_count",
+        0.01233985821141533
+      ],
+      [
+        "log_history_len",
+        0.008496528166072048
+      ],
+      [
+        "rule_amount_spike",
+        0.008267456391081063
+      ]
+    ],
+    "recall_by_fraud_type": {
+      "AMOUNT_SPIKE": {
+        "n": 206,
+        "model": 0.2912621359223301,
+        "rules": 0.5485436893203883
+      },
+      "IMPOSSIBLE_TRAVEL": {
+        "n": 164,
+        "model": 1.0,
+        "rules": 1.0
+      },
+      "ODD_HOURS_NEW_MCC": {
+        "n": 154,
+        "model": 0.987012987012987,
+        "rules": 0.987012987012987
+      },
+      "VELOCITY": {
+        "n": 317,
+        "model": 0.9085173501577287,
+        "rules": 0.8233438485804416
+      }
+    },
+    "sim_config": {
+      "n": 300000,
+      "seed": 42
+    }
+  },
+  "kaggle": null
+}
