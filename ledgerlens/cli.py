@@ -99,6 +99,24 @@ def _cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_demo(args: argparse.Namespace) -> int:
+    from dataclasses import replace
+
+    from ledgerlens.config import Settings
+    from ledgerlens.demo import run_demo
+
+    settings = Settings.from_env()
+    if args.db:
+        settings = replace(settings, db_url=args.db)
+    out = run_demo(args.n, args.seed, settings)
+    print(f"Stored reconciliation run {out['run_id']} ({out['engine']} engine, "
+          f"{out['breaks']:,} breaks) and {out['scored']:,} scored transactions "
+          f"{out['decisions']} in {settings.db_url}")  # fmt: skip
+    print("Start the API with `uv run uvicorn ledgerlens.api.app:app` and open "
+          "http://127.0.0.1:8000/dashboard")  # fmt: skip
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="ledgerlens", description="Payment reconciliation & fraud detection"
@@ -136,6 +154,12 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--kaggle", default="data/raw/creditcard.csv",
                    help="Kaggle creditcard.csv (used if present)")  # fmt: skip
     t.set_defaults(func=_cmd_train)
+
+    d = sub.add_parser("demo", help="fill the database with a demo run for the dashboard")
+    d.add_argument("--n", type=int, default=50_000)
+    d.add_argument("--seed", type=int, default=7)
+    d.add_argument("--db", default=None, help="database URL (default: LEDGERLENS_DB_URL)")
+    d.set_defaults(func=_cmd_demo)
     return parser
 
 
