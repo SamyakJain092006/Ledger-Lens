@@ -199,10 +199,25 @@ class Store:
                 ).inserted_primary_key[0]
             )
 
-    def scored(self, decision: str | None = None, limit: int = 100) -> list[dict]:
+    def save_scored_many(self, rows: list[dict]) -> int:
+        now = datetime.now(UTC)
+        with self.engine.begin() as c:
+            for i in range(0, len(rows), 5000):
+                c.execute(insert(scored_txns), [r | {"scored_at": now} for r in rows[i : i + 5000]])
+        return len(rows)
+
+    def decision_counts(self) -> dict[str, int]:
+        q = select(scored_txns.c.decision, func.count()).group_by(scored_txns.c.decision)
+        with self.engine.connect() as c:
+            return {d: int(n) for d, n in c.execute(q)}
+
+    def scored(self, decision: str | None = None, limit: int = 100,
+               flagged_only: bool = False) -> list[dict]:  # fmt: skip
         q = select(scored_txns).order_by(scored_txns.c.id.desc()).limit(limit)
         if decision:
             q = q.where(scored_txns.c.decision == decision)
+        if flagged_only:
+            q = q.where(scored_txns.c.decision != "APPROVE")
         with self.engine.connect() as c:
             return [dict(r._mapping) for r in c.execute(q)]
 

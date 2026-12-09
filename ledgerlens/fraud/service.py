@@ -6,10 +6,11 @@ import logging
 import threading
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from ledgerlens.fraud.model import FraudModel, build_features
-from ledgerlens.fraud.rules import RULE_NAMES, new_engine
+from ledgerlens.fraud.rules import RULE_NAMES, new_engine, score_frame
 
 log = logging.getLogger(__name__)
 
@@ -72,4 +73,29 @@ class ScoringService:
             out["decision"] = REVIEW  # rules object but the model is not convinced
         else:
             out["decision"] = APPROVE
+        return out
+
+    def score_batch(self, txns: pd.DataFrame) -> pd.DataFrame:
+        """Vectorised scoring of many transactions (time-ordered through this service's
+        rule engine, so per-card state carries over). Same decision logic as score()."""
+        with self.lock:
+            rules = score_frame(txns, engine=self.engine)
+        out = pd.DataFrame(index=txns.index)
+        out["rule_score"] = rules["rule_score"]
+        out["rules_fired"] = [
+            ",".join(RULE_NAMES[i] for i in range(len(RULE_NAMES)) if f & (1 << i))
+            for f in rules["rule_flags"]
+        ]
+        out["reasons"] = rules["reasons"]
+        flagged = rules["rule_flagged"].to_numpy()
+        if self.model is None:
+            out["ml_probability"] = None
+            out["fraud_score"] = out["rule_score"]
+            out["decision"] = np.where(flagged, DECLINE, APPROVE)
+            return out
+        s = self.model.score(build_features(txns, rules))
+        out["ml_probability"] = s["ml_probability"]
+        out["fraud_score"] = s["fraud_score"]
+        declined = self.model.decide(s["fraud_score"])
+        out["decision"] = np.where(declined, DECLINE, np.where(flagged, REVIEW, APPROVE))
         return out
