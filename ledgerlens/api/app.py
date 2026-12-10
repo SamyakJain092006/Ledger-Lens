@@ -10,16 +10,20 @@ import logging
 import re
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
+import numpy as np
 import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse, RedirectResponse
 
 from ledgerlens import __version__
 from ledgerlens.api.schemas import (
     BreaksPage,
     HealthOut,
+    HistogramOut,
     ReconcileOut,
     ReportOut,
     RunOut,
@@ -35,6 +39,7 @@ from ledgerlens.schema import BreakType, Source
 from ledgerlens.storage import Store
 
 log = logging.getLogger("ledgerlens.api")
+DASHBOARD = Path(__file__).parent / "static" / "dashboard.html"
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -105,6 +110,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(404, f"run {rid} not found")
         return rid
 
+    # ---- dashboard --------------------------------------------------------------------
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return RedirectResponse("/dashboard")
+
+    @app.get("/dashboard", include_in_schema=False)
+    def dashboard():
+        return FileResponse(DASHBOARD, media_type="text/html")
+
     # ---- health ---------------------------------------------------------------------
 
     @app.get("/health", response_model=HealthOut, tags=["ops"])
@@ -153,10 +168,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def scored_transactions(
         s: StoreDep,
         decision: Annotated[str | None, Query(pattern="^(APPROVE|REVIEW|DECLINE)$")] = None,
+        flagged: bool = False,
         limit: Annotated[int, Query(ge=1, le=1000)] = 100,
     ):
-        """Recently scored transactions, newest first (optionally only one decision)."""
-        return s.scored(decision, limit)
+        """Recently scored transactions, newest first. flagged=true hides APPROVE."""
+        return s.scored(decision, limit, flagged_only=flagged)
+
+    @app.get("/transactions/score-histogram", response_model=HistogramOut, tags=["fraud"])
+    def score_histogram(
+        request: Request, s: StoreDep, bins: Annotated[int, Query(ge=2, le=100)] = 20
+    ) -> HistogramOut:
+        """Distribution of final fraud scores over the most recent 50,000 scored
+        transactions, plus the decision threshold in use."""
+        scores = np.asarray(s.scored_scores(), dtype=float)
+        counts, edges = np.histogram(scores, bins=bins, range=(0.0, 1.0))
+        scorer = request.app.state.scorer
+        threshold = scorer.model.threshold if scorer and scorer.model else 0.5
+        return HistogramOut(
+            edges=edges.round(4).tolist(),
+            counts=counts.tolist(),
+            threshold=float(threshold),
+            total=int(len(scores)),
+            decisions=s.decision_counts(),
+        )
 
     # ---- reconciliation -------------------------------------------------------------------
 

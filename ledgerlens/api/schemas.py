@@ -147,3 +147,11 @@ class HealthOut(BaseModel):
     cpp_engine: bool
     fraud_model: bool
     reconcile_engine: str
+
+
+class HistogramOut(BaseModel):
+    edges: list[float] = Field(..., description="bins + 1 bin edges over [0, 1]")
+    counts: list[int]
+    threshold: float = Field(..., description="score at or above which a txn is declined")
+    total: int
+    decisions: dict[str, int]

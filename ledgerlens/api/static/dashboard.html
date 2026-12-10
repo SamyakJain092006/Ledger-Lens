@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledger Lens · Dashboard</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --surface-0: #f6f6f4;
+    --surface-1: #ffffff;
+    --border: #e3e3e0;
+    --grid: #ececea;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+    --series-1-soft: #cce3fd;
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --focus: #1757ac;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --surface-0: #111111;
+      --surface-1: #191919;
+      --border: #2c2c2c;
+      --grid: #262626;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+      --series-1-soft: #0e3d7e;
+      --focus: #84b9f3;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --surface-0: #111111;
+    --surface-1: #191919;
+    --border: #2c2c2c;
+    --grid: #262626;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --series-1: #338ced;
+    --series-1-soft: #0e3d7e;
+    --focus: #84b9f3;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    min-height: 100vh;
+    background: var(--surface-0);
+    color: var(--text-primary);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  header {
+    display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center;
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--surface-1);
+  }
+  header h1 { font-size: 18px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  header .sub { color: var(--text-secondary); font-size: 13px; }
+  header .spacer { flex: 1; }
+  main { max-width: 1280px; margin: 0 auto; padding: 20px 24px 48px; display: grid; gap: 20px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 2px; }
+  .card .hint { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 12px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .tile .label { color: var(--text-secondary); font-size: 12.5px; }
+  .tile .value { font-size: 28px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+  .tile .detail { color: var(--text-secondary); font-size: 12.5px; margin-top: 2px; }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 20px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary);
+          border: 1px solid var(--border); border-radius: 999px; padding: 2px 10px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  select, button { font: inherit; color: var(--text-primary); background: var(--surface-1);
+                   border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+  button { cursor: pointer; }
+  button:disabled { opacity: .45; cursor: default; }
+  select:focus-visible, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .filters label { font-size: 12.5px; color: var(--text-secondary); display: inline-flex; gap: 6px; align-items: center; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px;
+       border-bottom: 1px solid var(--border); padding: 6px 8px; white-space: nowrap; }
+  td { border-bottom: 1px solid var(--grid); padding: 6px 8px; vertical-align: top; }
+  td.num, th.num { text-align: right; white-space: nowrap; }
+  td.nowrap { white-space: nowrap; }
+  td.mono { white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+  .pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; color: var(--text-secondary); font-size: 12.5px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .reasons { color: var(--text-secondary); font-size: 12.5px; max-width: 520px; }
+  svg text { fill: var(--text-secondary); font-size: 11px; }
+  svg .axis { stroke: var(--border); }
+  svg .gridline { stroke: var(--grid); }
+  svg .label-strong { fill: var(--text-primary); }
+  .tooltip { position: fixed; pointer-events: none; z-index: 10; background: var(--surface-1);
+             color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px;
+             padding: 6px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
+             opacity: 0; transition: opacity .08s; }
+  .empty { color: var(--text-secondary); padding: 24px 0; text-align: center; }
+  details summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; margin-top: 8px; }
+  @media (prefers-reduced-motion: reduce) { .tooltip { transition: none; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <div>
+      <h1>Ledger Lens</h1>
+      <div class="sub">Payment reconciliation &amp; fraud detection</div>
+    </div>
+    <div class="spacer"></div>
+    <label class="sub">Reconciliation run
+      <select id="run-select" aria-label="Reconciliation run"></select>
+    </label>
+    <div class="chips" id="health"></div>
+    <button id="theme-toggle" type="button" aria-label="Toggle dark mode">Theme</button>
+  </header>
+
+  <main>
+    <section class="tiles" id="tiles" aria-label="Reconciliation summary"></section>
+
+    <section class="row2">
+      <div class="card">
+        <h2>Breaks by reason code</h2>
+        <p class="hint">Count of reconciliation breaks in this run. Hover a bar for the amount at risk.</p>
+        <div id="breaks-chart"></div>
+        <details><summary>Show as table</summary><div id="breaks-chart-table" class="table-wrap"></div></details>
+      </div>
+      <div class="card">
+        <h2>Daily match rate</h2>
+        <p class="hint" id="daily-hint">Share of network transactions fully reconciled (3-way match, no break), by authorization date.</p>
+        <div id="daily-chart"></div>
+        <details><summary>Show as table</summary><div id="daily-chart-table" class="table-wrap"></div></details>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Breaks</h2>
+      <p class="hint">Every unmatched or mismatched record, with its reason code.</p>
+      <div class="filters" role="group" aria-label="Break filters">
+        <label>Reason <select id="f-type"><option value="">All</option></select></label>
+        <label>Source <select id="f-source">
+          <option value="">All</option><option>merchant</option><option>network</option><option>bank</option>
+        </select></label>
+        <label>Date <select id="f-date"><option value="">All</option></select></label>
+      </div>
+      <div class="table-wrap"><table id="breaks-table"></table></div>
+      <div class="pager">
+        <button id="prev" type="button">Previous</button>
+        <button id="next" type="button">Next</button>
+        <span id="page-info"></span>
+      </div>
+    </section>
+
+    <section class="row2">
+      <div class="card">
+        <h2>Fraud score distribution</h2>
+        <p class="hint" id="hist-hint">Final score (rules + ML) of recently scored transactions. Count axis is logarithmic.</p>
+        <div id="hist-chart"></div>
+        <details><summary>Show as table</summary><div id="hist-chart-table" class="table-wrap"></div></details>
+      </div>
+      <div class="card">
+        <h2>Decisions</h2>
+        <p class="hint">Outcome of every scored transaction.</p>
+        <div id="decision-tiles" class="tiles" style="grid-template-columns: repeat(3, 1fr)"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Flagged transactions</h2>
+      <p class="hint">Most recent transactions the engine declined or sent to review, with the rules that fired.</p>
+      <div class="filters">
+        <label>Decision <select id="f-decision">
+          <option value="">Declined + review</option><option>DECLINE</option><option>REVIEW</option>
+        </select></label>
+      </div>
+      <div class="table-wrap"><table id="flagged-table"></table></div>
+    </section>
+  </main>
+  <div class="tooltip" id="tooltip" role="status"></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const fmtInt = new Intl.NumberFormat("en-US");
+const fmtUsd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+const fmtMoney = (minor, ccy) => `${(minor / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+const fmtTs = (ts) => ts < 0 ? "–" : new Date(ts * 1000).toISOString().replace("T", " ").slice(0, 16);
+const STATUS = {
+  APPROVE: { color: "var(--good)", icon: "✓", label: "Approve" },
+  REVIEW: { color: "var(--warning)", icon: "!", label: "Review" },
+  DECLINE: { color: "var(--critical)", icon: "✕", label: "Decline" },
+};
+const state = { runId: null, offset: 0, limit: 25, total: 0 };
+
+async function api(path) {
+  const r = await fetch(path);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
+  return r.json();
+}
+function el(tag, attrs = {}, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+// ---- tooltip -------------------------------------------------------------------
+const tip = $("tooltip");
+function showTip(evt, html) {
+  tip.innerHTML = html;
+  tip.style.opacity = 1;
+  const x = Math.min(evt.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+  const y = Math.max(evt.clientY - tip.offsetHeight - 10, 8);
+  tip.style.left = `${x}px`;
+  tip.style.top = `${y}px`;
+}
+function hideTip() { tip.style.opacity = 0; }
+
+// ---- theme ---------------------------------------------------------------------
+$("theme-toggle").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.theme
+    ? root.dataset.theme === "dark"
+    : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+});
+
+// ---- charts --------------------------------------------------------------------
+function hbar(container, rows) {
+  // rows: [{label, value, tip}] -> horizontal bars, single series, anchored at 0.
+  const W = 520, rowH = 30, left = 170, right = 64, top = 4;
+  const H = top + rows.length * rowH + 4;
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+                          "aria-label": "Breaks by reason code, horizontal bar chart" });
+  svg.append(el("line", { x1: left, x2: left, y1: 0, y2: H, class: "axis" }));
+  rows.forEach((r, i) => {
+    const y = top + i * rowH;
+    const w = Math.max(r.value > 0 ? 2 : 0, (r.value / max) * (W - left - right));
+    svg.append(el("text", { x: left - 8, y: y + rowH / 2 + 4, "text-anchor": "end", class: "label-strong" }, r.label));
+    // bar: rounded data-end (4px), square at the baseline
+    const h = 14, by = y + (rowH - h) / 2, rr = Math.min(4, w / 2);
+    const d = w <= 0 ? "" :
+      `M${left},${by} h${w - rr} a${rr},${rr} 0 0 1 ${rr},${rr} v${h - 2 * rr} a${rr},${rr} 0 0 1 -${rr},${rr} h-${w - rr} z`;
+    if (d) svg.append(el("path", { d, fill: "var(--series-1)" }));
+    svg.append(el("text", { x: left + w + 6, y: y + rowH / 2 + 4 }, fmtInt.format(r.value)));
+    const hit = el("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" });
+    hit.addEventListener("mousemove", (e) => showTip(e, r.tip));
+    hit.addEventListener("mouseleave", hideTip);
+    svg.append(hit);
+  });
+  container.replaceChildren(svg);
+}
+
+function line(container, pts, yLabel) {
+  // pts: [{x: label, y: value}] single series line with hover crosshair.
+  const W = 520, H = 220, l = 44, r = 12, t = 10, b = 28;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+                          "aria-label": "Daily match rate, line chart" });
+  if (!pts.length) { container.replaceChildren(); return; }
+  const ys = pts.map((p) => p.y);
+  let lo = Math.floor(Math.min(...ys) - 1), hi = Math.ceil(Math.max(...ys) + 1);
+  lo = Math.max(0, lo); hi = Math.min(100, Math.max(hi, lo + 2));
+  const X = (i) => l + (pts.length === 1 ? 0.5 : i / (pts.length - 1)) * (W - l - r);
+  const Y = (v) => t + (1 - (v - lo) / (hi - lo)) * (H - t - b);
+  const ticks = 4;
+  for (let k = 0; k <= ticks; k++) {
+    const v = lo + (k / ticks) * (hi - lo);
+    svg.append(el("line", { x1: l, x2: W - r, y1: Y(v), y2: Y(v), class: "gridline" }));
+    svg.append(el("text", { x: l - 6, y: Y(v) + 4, "text-anchor": "end" }, `${v.toFixed(1)}%`));
+  }
+  const step = Math.ceil(pts.length / 6);
+  pts.forEach((p, i) => {
+    if (i % step === 0 || i === pts.length - 1) {
+      const anchor = i === pts.length - 1 ? "end" : i === 0 ? "start" : "middle";
+      svg.append(el("text", { x: X(i), y: H - 8, "text-anchor": anchor }, p.x.slice(5)));
+    }
+  });
+  // Days with little volume (e.g. only late refunds after the window) are drawn dashed
+  // and muted, so a swing on 30 transactions doesn't read like a swing on 1,500.
+  for (let i = 1; i < pts.length; i++) {
+    const low = pts[i].low || pts[i - 1].low;
+    svg.append(el("path", { d: `M${X(i - 1)},${Y(pts[i - 1].y)}L${X(i)},${Y(pts[i].y)}`, fill: "none",
+                            stroke: low ? "var(--text-secondary)" : "var(--series-1)", "stroke-width": 2,
+                            "stroke-dasharray": low ? "4 4" : "none", "stroke-linecap": "round" }));
+  }
+  const cross = el("line", { y1: t, y2: H - b, stroke: "var(--text-secondary)", "stroke-width": 1, opacity: 0 });
+  const dot = el("circle", { r: 4, fill: "var(--series-1)", stroke: "var(--surface-1)", "stroke-width": 2, opacity: 0 });
+  svg.append(cross, dot);
+  const hit = el("rect", { x: l, y: t, width: W - l - r, height: H - t - b, fill: "transparent" });
+  hit.addEventListener("mousemove", (e) => {
+    const box = svg.getBoundingClientRect();
+    const sx = ((e.clientX - box.left) / box.width) * W;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round(((sx - l) / (W - l - r)) * (pts.length - 1))));
+    cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("opacity", 0.5);
+    dot.setAttribute("cx", X(i)); dot.setAttribute("cy", Y(pts[i].y)); dot.setAttribute("opacity", 1);
+    showTip(e, `<b>${pts[i].x}</b><br>${yLabel}: ${pts[i].y.toFixed(2)}%<br>${pts[i].extra}`);
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); cross.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); });
+  svg.append(hit);
+  container.replaceChildren(svg);
+}
+
+function histogram(container, h) {
+  const W = 520, H = 220, l = 58, r = 12, t = 18, b = 28;
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img",
+                          "aria-label": "Fraud score histogram, logarithmic count axis" });
+  const n = h.counts.length;
+  const maxLog = Math.log10(Math.max(10, ...h.counts));
+  const top = Math.ceil(maxLog);
+  const X = (v) => l + v * (W - l - r);
+  const Y = (c) => t + (1 - Math.log10(c + 1) / top) * (H - t - b);
+  for (let k = 0; k <= top; k++) {
+    const y = t + (1 - k / top) * (H - t - b);
+    svg.append(el("line", { x1: l, x2: W - r, y1: y, y2: y, class: "gridline" }));
+    svg.append(el("text", { x: l - 6, y: y + 4, "text-anchor": "end" }, k === 0 ? "0" : fmtInt.format(10 ** k)));
+  }
+  [0, 0.25, 0.5, 0.75, 1].forEach((v) => svg.append(el("text", { x: X(v), y: H - 8, "text-anchor": "middle" }, v.toFixed(2))));
+  const bw = (W - l - r) / n;
+  h.counts.forEach((c, i) => {
+    const x = l + i * bw + 1, w = bw - 2, y = Y(c), hh = H - b - y;   // 2px surface gap between bars
+    if (c > 0) {
+      const rr = Math.min(4, w / 2, hh);
+      svg.append(el("path", { d: `M${x},${H - b} v-${hh - rr} a${rr},${rr} 0 0 1 ${rr},-${rr} h${w - 2 * rr} a${rr},${rr} 0 0 1 ${rr},${rr} v${hh - rr} z`,
+                              fill: "var(--series-1)" }));
+    }
+    const hit = el("rect", { x: l + i * bw, y: t, width: bw, height: H - t - b, fill: "transparent" });
+    hit.addEventListener("mousemove", (e) => showTip(e, `Score ${h.edges[i].toFixed(2)}–${h.edges[i + 1].toFixed(2)}<br><b>${fmtInt.format(c)}</b> transactions`));
+    hit.addEventListener("mouseleave", hideTip);
+    svg.append(hit);
+  });
+  const tx = X(h.threshold);
+  svg.append(el("line", { x1: tx, x2: tx, y1: t - 6, y2: H - b, stroke: "var(--text-primary)", "stroke-width": 1.5, "stroke-dasharray": "4 3" }));
+  svg.append(el("text", { x: tx + (tx > W - 140 ? -6 : 6), y: t + 2, "text-anchor": tx > W - 140 ? "end" : "start", class: "label-strong" },
+                `decline threshold ${h.threshold.toFixed(2)}`));
+  container.replaceChildren(svg);
+}
+
+function table(container, headers, rows) {
+  const html = `<table><thead><tr>${headers.map((h) => `<th class="${h.num ? "num" : ""}">${esc(h.label)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td class="${headers[i].num ? "num" : ""}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+  container.innerHTML = html;
+}
+
+// ---- data loading ----------------------------------------------------------------
+async function loadHealth() {
+  try {
+    const h = await api("/health");
+    const chip = (ok, label) => `<span class="chip"><span class="dot" style="background:${ok ? "var(--good)" : "var(--critical)"}"></span>${label}: ${ok ? "ok" : "off"}</span>`;
+    $("health").innerHTML = chip(h.database, "DB") + chip(h.cpp_engine, "C++ engine") + chip(h.fraud_model, "ML model");
+  } catch (e) { $("health").textContent = "API unreachable"; }
+}
+
+async function loadRuns() {
+  const runs = await api("/runs");
+  const sel = $("run-select");
+  sel.innerHTML = runs.map((r) => `<option value="${r.id}">#${r.id} · ${fmtInt.format(r.network_transactions)} txns · ${r.engine}</option>`).join("");
+  state.runId = runs.length ? runs[0].id : null;
+  sel.onchange = () => { state.runId = +sel.value; state.offset = 0; loadRun(); };
+}
+
+async function loadRun() {
+  if (state.runId == null) {
+    $("tiles").innerHTML = `<div class="card empty" style="grid-column:1/-1">No reconciliation runs yet. Run <code>uv run ledgerlens demo</code> or POST files to <code>/reconcile</code>.</div>`;
+    return;
+  }
+  const rep = await api(`/reports/ALL?run_id=${state.runId}`);
+  const tile = (label, value, detail) => `<div class="card tile"><div class="label">${label}</div><div class="value">${value}</div><div class="detail">${detail}</div></div>`;
+  $("tiles").innerHTML =
+    tile("Network transactions", fmtInt.format(rep.network_transactions), `${rep.by_day?.length ?? 0} days`) +
+    tile("Match rate", `${rep.match_rate_pct.toFixed(2)}%`, `${fmtInt.format(rep.fully_reconciled)} fully reconciled`) +
+    tile("Breaks", fmtInt.format(rep.total_breaks), `fuzzy matches: ${fmtInt.format(rep.merchant_matching.fuzzy + rep.bank_matching.fuzzy)}`) +
+    tile("Amount at risk", fmtUsd.format(rep.amount_at_risk_usd), "USD equivalent, illustrative FX");
+
+  const types = Object.entries(rep.breaks_by_type).sort((a, b) => b[1].count - a[1].count);
+  hbar($("breaks-chart"), types.map(([k, v]) => ({
+    label: k, value: v.count,
+    tip: `<b>${k}</b><br>${fmtInt.format(v.count)} breaks<br>${fmtUsd.format(v.amount_at_risk_usd)} at risk`,
+  })));
+  table($("breaks-chart-table"), [{ label: "Reason" }, { label: "Count", num: true }, { label: "At risk (USD)", num: true }],
+        types.map(([k, v]) => [k, fmtInt.format(v.count), fmtUsd.format(v.amount_at_risk_usd)]));
+
+  const days = rep.by_day || [];
+  const vols = days.map((d) => d.network_transactions).sort((a, b) => a - b);
+  const median = vols.length ? vols[Math.floor(vols.length / 2)] : 0;
+  const lowCut = 0.2 * median;
+  const nLow = days.filter((d) => d.network_transactions < lowCut).length;
+  $("daily-hint").textContent = "Share of network transactions fully reconciled (3-way match, no break), by authorization date." +
+    (nLow ? ` Dashed: ${nLow} low-volume day(s) under ${fmtInt.format(Math.round(lowCut))} txns (e.g. only late refunds).` : "");
+  line($("daily-chart"), days.map((d) => ({ x: d.date, y: d.match_rate_pct, low: d.network_transactions < lowCut,
+       extra: `${fmtInt.format(d.breaks)} breaks / ${fmtInt.format(d.network_transactions)} txns` })), "Match rate");
+  table($("daily-chart-table"), [{ label: "Date" }, { label: "Txns", num: true }, { label: "Breaks", num: true }, { label: "Match rate", num: true }],
+        days.map((d) => [d.date, fmtInt.format(d.network_transactions), fmtInt.format(d.breaks), `${d.match_rate_pct.toFixed(2)}%`]));
+
+  $("f-type").innerHTML = `<option value="">All</option>` + types.filter(([, v]) => v.count).map(([k]) => `<option>${k}</option>`).join("");
+  $("f-date").innerHTML = `<option value="">All</option>` + days.map((d) => `<option>${d.date}</option>`).join("");
+  await loadBreaks();
+}
+
+async function loadBreaks() {
+  if (state.runId == null) return;
+  const q = new URLSearchParams({ run_id: state.runId, limit: state.limit, offset: state.offset });
+  for (const [k, id] of [["type", "f-type"], ["source", "f-source"], ["date", "f-date"]]) if ($(id).value) q.set(k, $(id).value);
+  const page = await api(`/breaks?${q}`);
+  state.total = page.total;
+  const t = $("breaks-table");
+  if (!page.items.length) { t.innerHTML = `<tr><td class="empty">No breaks match these filters.</td></tr>`; }
+  else {
+    t.innerHTML = `<thead><tr><th>Reason</th><th>Source</th><th>Txn ID</th><th>Refs (network, merchant, bank)</th>
+      <th>Card</th><th>Merchant</th><th class="num">Amount</th><th class="num">Observed</th><th>Authorized</th><th>Settled</th></tr></thead><tbody>` +
+      page.items.map((b) => `<tr><td>${esc(b.break_type)}</td><td>${esc(b.source)}</td><td class="mono">${esc(b.txn_id || "(blank)")}</td>
+        <td class="mono">${esc(b.network_ref || "–")}<br>${esc(b.merchant_ref || "–")}<br>${esc(b.bank_ref || "–")}</td>
+        <td class="mono">${esc(b.pan_token.slice(0, 12))}…</td><td class="mono">${esc(b.merchant_id)}</td>
+        <td class="num">${esc(fmtMoney(b.amount_minor, b.currency))}</td>
+        <td class="num">${b.observed_amount_minor !== b.amount_minor ? esc(fmtMoney(b.observed_amount_minor, b.currency)) : "–"}</td>
+        <td class="nowrap">${fmtTs(b.auth_ts)}</td><td class="nowrap">${fmtTs(b.settle_ts)}</td></tr>`).join("") + "</tbody>";
+  }
+  const end = Math.min(state.offset + state.limit, state.total);
+  $("page-info").textContent = state.total ? `${fmtInt.format(state.offset + 1)}–${fmtInt.format(end)} of ${fmtInt.format(state.total)}` : "";
+  $("prev").disabled = state.offset === 0;
+  $("next").disabled = end >= state.total;
+}
+
+async function loadFraud() {
+  const h = await api("/transactions/score-histogram?bins=20");
+  if (!h.total) {
+    $("hist-chart").innerHTML = `<div class="empty">No scored transactions yet.</div>`;
+  } else {
+    histogram($("hist-chart"), h);
+    table($("hist-chart-table"), [{ label: "Score range" }, { label: "Transactions", num: true }],
+          h.counts.map((c, i) => [`${h.edges[i].toFixed(2)}–${h.edges[i + 1].toFixed(2)}`, fmtInt.format(c)]));
+  }
+  $("decision-tiles").innerHTML = ["APPROVE", "REVIEW", "DECLINE"].map((d) => {
+    const n = h.decisions[d] || 0, s = STATUS[d];
+    const pct = h.total ? (100 * n / Object.values(h.decisions).reduce((a, b) => a + b, 0)).toFixed(2) : "0.00";
+    return `<div class="tile"><div class="label badge"><span style="color:${s.color}">${s.icon}</span>${s.label}</div>
+            <div class="value">${fmtInt.format(n)}</div><div class="detail">${pct}% of scored</div></div>`;
+  }).join("");
+  await loadFlagged();
+}
+
+async function loadFlagged() {
+  const d = $("f-decision").value;
+  const rows = await api(`/transactions/scored?limit=50&${d ? `decision=${d}` : "flagged=true"}`);
+  const t = $("flagged-table");
+  if (!rows.length) { t.innerHTML = `<tr><td class="empty">Nothing flagged yet.</td></tr>`; return; }
+  t.innerHTML = `<thead><tr><th>Decision</th><th class="num">Score</th><th>Card</th><th>Merchant</th><th class="num">MCC</th>
+    <th class="num">Amount</th><th>Authorized</th><th>Why</th></tr></thead><tbody>` +
+    rows.map((r) => {
+      const s = STATUS[r.decision];
+      return `<tr><td><span class="badge"><span style="color:${s.color}">${s.icon}</span>${s.label}</span></td>
+        <td class="num">${r.fraud_score.toFixed(3)}</td><td class="mono">${esc(r.pan_token.slice(0, 12))}…</td>
+        <td class="mono">${esc(r.merchant_id)}</td><td class="num">${r.mcc}</td>
+        <td class="num">${esc(fmtMoney(r.amount_minor, r.currency))}</td><td class="nowrap">${fmtTs(r.auth_ts)}</td>
+        <td class="reasons">${esc(r.reasons || "ML model score only")}</td></tr>`;
+    }).join("") + "</tbody>";
+}
+
+for (const id of ["f-type", "f-source", "f-date"]) $(id).addEventListener("change", () => { state.offset = 0; loadBreaks(); });
+$("f-decision").addEventListener("change", loadFlagged);
+$("prev").addEventListener("click", () => { state.offset = Math.max(0, state.offset - state.limit); loadBreaks(); });
+$("next").addEventListener("click", () => { state.offset += state.limit; loadBreaks(); });
+
+(async () => {
+  loadHealth();
+  try { await loadRuns(); await loadRun(); } catch (e) { console.error(e); }
+  try { await loadFraud(); } catch (e) { console.error(e); }
+})();
+</script>
+</body>
+</html>
