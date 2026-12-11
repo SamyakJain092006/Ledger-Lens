@@ -199,3 +199,49 @@ def test_settings_from_env(monkeypatch):
     monkeypatch.setenv("LEDGERLENS_ENGINE", "rust")
     with pytest.raises(ValueError):
         Settings.from_env()
+
+
+# ---- dashboard + demo ------------------------------------------------------------------
+
+
+def test_dashboard_served(client):
+    r = client.get("/dashboard")
+    assert r.status_code == 200 and "Ledger Lens" in r.text
+    assert client.get("/", follow_redirects=False).status_code in (302, 307)
+
+
+def test_histogram_empty_and_filled(client):
+    h = client.get("/transactions/score-histogram?bins=10").json()
+    assert h["total"] == 0 and len(h["edges"]) == 11 and sum(h["counts"]) == 0
+    if engine_cpp.available():
+        client.post("/transactions/score", json=TXN)
+        h = client.get("/transactions/score-histogram?bins=10").json()
+        assert h["total"] == 1 and sum(h["counts"]) == 1 and 0 < h["threshold"] < 1
+        assert sum(h["decisions"].values()) == 1
+
+
+@needs_cpp
+def test_batch_scoring_matches_single_calls(model_path):
+    from ledgerlens.fraud.service import ScoringService
+
+    net = generate(SimConfig(n=3_000, seed=12)).network.sort_values(["auth_ts", "network_ref"])
+    batch = ScoringService(model_path).score_batch(net)
+    single_svc = ScoringService(model_path)
+    cols = ["pan_token", "merchant_id", "mcc", "amount_minor", "currency", "auth_ts", "lat", "lon"]
+    for i, row in enumerate(net[cols].head(300).to_dict("records")):
+        one = single_svc.score(row)
+        assert one["decision"] == batch["decision"].iloc[i]
+        assert abs(one["fraud_score"] - batch["fraud_score"].iloc[i]) < 1e-9
+
+
+@needs_cpp
+def test_demo_populates_dashboard_data(tmp_path, model_path):
+    from ledgerlens.demo import run_demo
+
+    s = Settings(db_url=f"sqlite:///{tmp_path}/demo.db", model_path=str(model_path))
+    out = run_demo(5_000, 3, s)
+    assert out["scored"] == 5_000 and out["breaks"] > 0
+    with TestClient(create_app(s)) as c:
+        assert c.get("/runs").json()[0]["id"] == out["run_id"]
+        flagged = c.get("/transactions/scored?flagged=true").json()
+        assert flagged and all(r["decision"] != "APPROVE" for r in flagged)
