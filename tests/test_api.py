@@ -245,3 +245,16 @@ def test_demo_populates_dashboard_data(tmp_path, model_path):
         assert c.get("/runs").json()[0]["id"] == out["run_id"]
         flagged = c.get("/transactions/scored?flagged=true").json()
         assert flagged and all(r["decision"] != "APPROVE" for r in flagged)
+
+
+def test_json_logging(capsys):
+    import json
+    import logging
+
+    from ledgerlens.logging_setup import configure_logging
+
+    configure_logging("INFO", json_format=True)
+    logging.getLogger("t").info("hello", extra={"run_id": 7})
+    line = capsys.readouterr().err.strip().splitlines()[-1]
+    rec = json.loads(line)
+    assert rec["msg"] == "hello" and rec["run_id"] == 7 and rec["level"] == "INFO"

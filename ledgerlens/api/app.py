@@ -32,6 +32,7 @@ from ledgerlens.api.schemas import (
     TransactionIn,
 )
 from ledgerlens.config import Settings
+from ledgerlens.logging_setup import configure_logging
 from ledgerlens.recon import ReconConfig, Sources, engine_cpp, reconcile
 from ledgerlens.recon.common import read_source_csv
 from ledgerlens.recon.report import build_report
@@ -61,6 +62,7 @@ def _pick_engine(setting: str) -> str:
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
+    configure_logging(settings.log_level, settings.log_json)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
