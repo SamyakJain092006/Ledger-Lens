@@ -1,0 +1,39 @@
+# SQLite API on :8000:                 docker compose up --build
+# Also Postgres + a Postgres API on :8001: docker compose --profile postgres up --build
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      LEDGERLENS_LOG_LEVEL: INFO
+    volumes:
+      - ledgerlens-data:/app/data
+
+  api-pg:
+    build: .
+    ports: ["8001:8000"]
+    environment:
+      LEDGERLENS_DB_URL: postgresql+psycopg://ledgerlens:ledgerlens@postgres:5432/ledgerlens
+      LEDGERLENS_LOG_LEVEL: INFO
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles: ["postgres"]
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ledgerlens
+      POSTGRES_PASSWORD: ledgerlens   # local development only
+      POSTGRES_DB: ledgerlens
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ledgerlens"]
+      interval: 5s
+      retries: 10
+    profiles: ["postgres"]
+
+volumes:
+  ledgerlens-data:
+  pg-data:

@@ -1,0 +1,10 @@
+.git
+.venv
+build
+data
+models
+reports
+**/__pycache__
+**/*.so
+.pytest_cache
+.ruff_cache
