@@ -29,14 +29,14 @@
         "flagged": 1497
       },
       "isolation forest (unsupervised)": {
-        "pr_auc": 0.6703178627237195,
-        "roc_auc": 0.9854618220044251,
-        "threshold": 0.6085319215552307,
-        "precision": 0.6859122401847575,
-        "recall": 0.7063020214030915,
-        "f1": 0.6959578207381371,
-        "accuracy": 0.99308,
-        "flagged": 866
+        "pr_auc": 0.677610975004976,
+        "roc_auc": 0.9845803403520337,
+        "threshold": 0.6048037953010753,
+        "precision": 0.6866902237926973,
+        "recall": 0.6932223543400713,
+        "f1": 0.6899408284023668,
+        "accuracy": 0.9930133333333333,
+        "flagged": 849
       },
       "gradient boosting": {
         "pr_auc": 0.941426573414563,
@@ -49,18 +49,18 @@
         "flagged": 719
       },
       "combined (stacked)": {
-        "pr_auc": 0.9425828252820115,
-        "roc_auc": 0.9990374187005301,
-        "threshold": 0.6141590496107207,
-        "precision": 0.9312762973352033,
-        "recall": 0.7895362663495838,
-        "f1": 0.8545688545688546,
-        "accuracy": 0.9969866666666667,
-        "flagged": 713
+        "pr_auc": 0.942894072049841,
+        "roc_auc": 0.9990386533135835,
+        "threshold": 0.5845898798468584,
+        "precision": 0.9207650273224044,
+        "recall": 0.8014268727705113,
+        "f1": 0.8569612205975843,
+        "accuracy": 0.997,
+        "flagged": 732
       }
     },
     "sklearn": "1.10.0",
-    "train_seconds": 6.18,
+    "train_seconds": 5.75,
     "dataset": "synthetic",
     "n_features": 20,
     "importance": [
@@ -108,7 +108,7 @@
     "recall_by_fraud_type": {
       "AMOUNT_SPIKE": {
         "n": 206,
-        "model": 0.2912621359223301,
+        "model": 0.33495145631067963,
         "rules": 0.5485436893203883
       },
       "IMPOSSIBLE_TRAVEL": {
@@ -118,7 +118,7 @@
       },
       "ODD_HOURS_NEW_MCC": {
         "n": 154,
-        "model": 0.987012987012987,
+        "model": 0.9935064935064936,
         "rules": 0.987012987012987
       },
       "VELOCITY": {

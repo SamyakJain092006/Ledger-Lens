@@ -34,11 +34,13 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
+from threadpoolctl import threadpool_limits
 
 from ledgerlens.fraud.rules import RULE_NAMES
 from ledgerlens.simulator.reference import FX_PER_USD, MCC_CODE
 
 MCC_INDEX = {int(c): i for i, c in enumerate(MCC_CODE)}
+SMALL_BATCH = 256
 OTHER_MCC = len(MCC_INDEX)
 RULE_FLAG_COLUMNS = [f"rule_{n.lower()}" for n in RULE_NAMES]
 SYNTH_FEATURES = [
@@ -126,25 +128,42 @@ class FraudModel:
     threshold: float
     meta: dict = field(default_factory=dict)
 
-    def _stack_matrix(self, X: pd.DataFrame) -> np.ndarray:
+    def _base_scores(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
+        """GBM probability and IF anomaly score, each computed exactly once.
+
+        Small batches (e.g. one API request) run single-threaded: spinning up OpenMP /
+        joblib workers for one row costs far more than the prediction itself.
+        """
+        Xf = X[self.features]
+        if len(Xf) < SMALL_BATCH:
+            with threadpool_limits(1):
+                p = self.gbm.predict_proba(Xf)[:, 1]
+                a = -self.iso.score_samples(Xf)
+        else:
+            p = self.gbm.predict_proba(Xf)[:, 1]
+            a = -self.iso.score_samples(Xf)
+        return p, a
+
+    def _stack_matrix(self, p: np.ndarray, a: np.ndarray, X: pd.DataFrame) -> np.ndarray:
         cols = []
-        p = np.clip(self.gbm.predict_proba(X[self.features])[:, 1], 1e-6, 1 - 1e-6)
+        pc = np.clip(p, 1e-6, 1 - 1e-6)
         for name in self.stack_inputs:
             if name == "gbm":
-                cols.append(np.log(p / (1 - p)))
+                cols.append(np.log(pc / (1 - pc)))
             elif name == "iso":
-                cols.append(-self.iso.score_samples(X[self.features]))
+                cols.append(a)
             elif name == "rule":
                 cols.append(X["rule_score"].to_numpy())
         return np.column_stack(cols)
 
     def score(self, X: pd.DataFrame) -> pd.DataFrame:
         """Per-row gbm probability, isolation-forest anomaly score and final score."""
+        p, a = self._base_scores(X)
         return pd.DataFrame(
             {
-                "ml_probability": self.gbm.predict_proba(X[self.features])[:, 1],
-                "anomaly_score": -self.iso.score_samples(X[self.features]),
-                "fraud_score": self.stacker.predict_proba(self._stack_matrix(X))[:, 1],
+                "ml_probability": p,
+                "anomaly_score": a,
+                "fraud_score": self.stacker.predict_proba(self._stack_matrix(p, a, X))[:, 1],
             },
             index=X.index,
         )
@@ -182,7 +201,7 @@ def train(
     cat_mask = [c in cat for c in features] if cat else None
 
     iso = IsolationForest(
-        n_estimators=200, max_samples=min(4096, len(tr)), random_state=seed, n_jobs=-1
+        n_estimators=100, max_samples=min(4096, len(tr)), random_state=seed, n_jobs=-1
     )
     iso.fit(X.iloc[tr])
 
@@ -208,7 +227,9 @@ def train(
 
     stack_inputs = ["gbm", "iso"] + (["rule"] if rule_score is not None else [])
     model = FraudModel(features, gbm, iso, LogisticRegression(), stack_inputs, 0.5)
-    model.stacker.fit(model._stack_matrix(X.iloc[va]), y[va])
+    model.iso.n_jobs = 1  # parallel scoring only pays off for large batches
+    p_va, a_va = model._base_scores(X.iloc[va])
+    model.stacker.fit(model._stack_matrix(p_va, a_va, X.iloc[va]), y[va])
     val_scores = model.score(X.iloc[va])
     model.threshold = best_f1_threshold(y[va], val_scores["fraud_score"].to_numpy())
 
