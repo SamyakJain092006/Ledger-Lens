@@ -4,6 +4,11 @@
 streaming fraud rules, exposed to Python with pybind11), a scikit-learn fraud model, a
 FastAPI service and a dashboard.
 
+**Live demo** · [Dashboard](https://ledger-lens-ashy.vercel.app/dashboard) · [API docs](https://ledger-lens-ashy.vercel.app/docs)
+
+The hosted demo uses temporary SQLite storage. Saved reports and scores can disappear
+when Vercel replaces the instance.
+
 ![Dashboard](docs/dashboard.png)
 
 ## The problem
